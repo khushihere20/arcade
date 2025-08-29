@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flappy Bird Game</title>
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background: linear-gradient(to bottom, #4facfe, #00f2fe);
+      font-family: "Poppins", sans-serif;
+      overflow: hidden;
+    }
+
+    h1 {
+      color: #fff;
+      margin-bottom: 10px;
+      text-shadow: 2px 2px 10px rgba(0,0,0,0.6);
+    }
+
+    canvas {
+      border: 3px solid #fff;
+      border-radius: 10px;
+      background: #87ceeb;
+    }
+
+    #back-btn {
+      margin-top: 20px;
+      padding: 12px 25px;
+      font-size: 16px;
+      font-weight: bold;
+      background: #ffeb3b;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      color: #000;
+      transition: 0.3s;
+    }
+
+    #back-btn:hover {
+      background: #fff;
+      color: #000;
+      transform: scale(1.05);
+      box-shadow: 0px 5px 15px rgba(255,235,59,0.5);
+    }
+  </style>
+</head>
+<body>
+  <h1>🐦 Flappy Bird</h1>
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+  <button id="back-btn" onclick="window.location.href='../game.html'">⬅ Back to Arcade</button>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let bird = { x: 50, y: 300, width: 30, height: 30, gravity: 0.6, lift: -12, velocity: 0 };
+    let pipes = [];
+    let frame = 0;
+    let score = 0;
+    let gameOver = false;
+
+    // 🎮 Jump on space or click
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space") bird.velocity = bird.lift;
+    });
+    canvas.addEventListener("click", () => bird.velocity = bird.lift);
+
+    // 🎮 Create Pipes
+    function createPipe() {
+      let gap = 150;
+      let topHeight = Math.floor(Math.random() * (canvas.height - gap - 100)) + 50;
+      pipes.push({ x: canvas.width, y: 0, width: 60, height: topHeight, gap: gap });
+    }
+
+    // 🎮 Game Loop
+    function update() {
+      if (gameOver) {
+        ctx.fillStyle = "red";
+        ctx.font = "35px Poppins";
+        ctx.fillText("Game Over!", 110, 280);
+        ctx.font = "20px Poppins";
+        ctx.fillText("Score: " + score, 160, 320);
+        return;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Bird
+      bird.velocity += bird.gravity;
+      bird.y += bird.velocity;
+
+      ctx.fillStyle = "yellow";
+      ctx.beginPath();
+      ctx.arc(bird.x, bird.y, bird.width / 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pipes
+      for (let i = 0; i < pipes.length; i++) {
+        let p = pipes[i];
+        p.x -= 3;
+
+        // Top pipe
+        ctx.fillStyle = "green";
+        ctx.fillRect(p.x, p.y, p.width, p.height);
+
+        // Bottom pipe
+        ctx.fillRect(p.x, p.height + p.gap, p.width, canvas.height - (p.height + p.gap));
+
+        // Collision
+        if (
+          bird.x + bird.width / 2 > p.x &&
+          bird.x - bird.width / 2 < p.x + p.width &&
+          (bird.y - bird.height / 2 < p.height || bird.y + bird.height / 2 > p.height + p.gap)
+        ) {
+          gameOver = true;
+        }
+
+        // Passed pipe -> score++
+        if (p.x + p.width === bird.x) {
+          score++;
+        }
+      }
+
+      // Remove old pipes
+      if (pipes.length && pipes[0].x < -60) {
+        pipes.shift();
+      }
+
+      // Check ground/ceiling hit
+      if (bird.y + bird.height / 2 > canvas.height || bird.y - bird.height / 2 < 0) {
+        gameOver = true;
+      }
+
+      // Score
+      ctx.fillStyle = "#fff";
+      ctx.font = "20px Poppins";
+      ctx.fillText("Score: " + score, 10, 30);
+
+      frame++;
+      if (frame % 120 === 0) createPipe();
+
+      requestAnimationFrame(update);
+    }
+
+    update();
+  </script>
+</body>
+</html>
